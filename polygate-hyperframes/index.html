@@ -187,28 +187,43 @@
          positioned overlays, so neither is squished by the box's transform).
          clip-path is applied via tl.set at an exact beat boundary, not baked
          into a toggled class — see script comment on why. */
+      /* border comes from an SVG polygon child, not CSS border+clip-path:
+         a CSS border on a clip-path-polygon box only paints where the
+         polygon's edges coincide with the box's own rectangular edges (here,
+         the two vertical sides) — the diagonal edges get no border pixels
+         at all and render invisible. SVG stroke follows the actual polygon
+         path, so it works for every edge. */
       #amount-004 {
         position: absolute;
         left: 845px;
         top: 360px;
         width: 230px;
         height: 200px;
-        border: 1.5px solid var(--purple);
-        background: rgba(10, 14, 10, 0.6);
-        box-shadow: 0 0 20px -6px var(--purple);
+        filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.5));
         opacity: 0;
         transform-origin: 0 0;
       }
+      #amount-004 svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      /* aligned to where "+$0.04" actually renders inside log-3
+         ("SETTLE -> PROFIT: +$0.04"), so the amount visibly detaches from
+         its own real appearance in the log rather than a disconnected
+         floating duplicate elsewhere on screen. */
       #amount-text {
         position: absolute;
-        left: 760px;
-        top: 372px;
-        width: 200px;
-        height: 40px;
+        left: 828px;
+        top: 218px;
+        width: 110px;
+        height: 30px;
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-size: 26px;
+        justify-content: flex-start;
+        font-size: 22px;
         font-weight: 700;
         color: var(--green);
         opacity: 0;
@@ -323,11 +338,16 @@
         top: 340px;
         width: 200px;
         height: 175px;
-        border: 1.5px solid var(--green);
-        box-shadow: 0 0 20px -6px var(--green);
-        background: rgba(10, 14, 10, 0.6);
+        filter: drop-shadow(0 0 8px rgba(127, 255, 160, 0.5));
         opacity: 0;
         transform-origin: 0 0;
+      }
+      #glyph-decoy svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
       }
       #glyph-decoy-text {
         position: absolute;
@@ -350,27 +370,32 @@
         top: 340px;
         width: 200px;
         height: 175px;
-        clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-        background: rgba(10, 14, 10, 0.6);
         display: flex;
         align-items: center;
         justify-content: center;
         opacity: 0;
       }
+      .agent-hex svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .agent-hex .name {
+        position: relative;
+      }
       #agent-1 {
         left: 380px;
-        border: 1.5px solid var(--green);
-        box-shadow: 0 0 20px -6px var(--green);
+        filter: drop-shadow(0 0 8px rgba(127, 255, 160, 0.5));
       }
       #agent-2 {
         left: 860px;
-        border: 1.5px solid var(--blue);
-        box-shadow: 0 0 20px -6px var(--blue);
+        filter: drop-shadow(0 0 8px rgba(94, 200, 242, 0.5));
       }
       #agent-3 {
         left: 1340px;
-        border: 1.5px solid var(--purple);
-        box-shadow: 0 0 20px -6px var(--purple);
+        filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.5));
       }
       .agent-hex .name {
         font-weight: 700;
@@ -687,18 +712,22 @@
 
         <!-- ============ big center text inserts ============ -->
         <div id="insert-ms" class="insert" style="font-size: 72px">MILLISECONDS.</div>
-        <div id="insert-nopred" class="insert" style="font-size: 56px">NO PREDICTIONS.</div>
-        <div id="insert-math" class="insert" style="font-size: 56px">JUST MATH.</div>
+        <div id="insert-nopred" class="insert" style="font-size: 56px; top: 640px">NO PREDICTIONS.</div>
+        <div id="insert-math" class="insert" style="font-size: 56px; top: 640px">JUST MATH.</div>
         <div id="insert-neversleep" class="insert" style="font-size: 52px">AGENTS NEVER SLEEP.</div>
         <div id="insert-everyday" class="insert" style="font-size: 52px">EVERY. SINGLE. DAY.</div>
         <div id="insert-2ms" class="insert" style="font-size: 60px; top: 630px">2ms.</div>
         <div id="insert-humans" class="insert" style="font-size: 44px; top: 630px">HUMANS: 3 SECONDS.</div>
-        <div id="insert-whileyousleep" class="insert" style="font-size: 52px">WHILE YOU SLEEP.</div>
-        <div id="insert-247" class="insert" style="font-size: 72px">24/7.</div>
-        <div id="insert-spreadgone" class="insert" style="font-size: 48px">THE SPREAD IS GONE.</div>
+        <div id="insert-whileyousleep" class="insert" style="font-size: 52px; top: 300px">WHILE YOU SLEEP.</div>
+        <div id="insert-247" class="insert" style="font-size: 72px; top: 290px">24/7.</div>
+        <div id="insert-spreadgone" class="insert" style="font-size: 48px; top: 640px">THE SPREAD IS GONE.</div>
 
         <!-- ============ shared shape: amount -> hexagon ============ -->
-        <div id="amount-004"></div>
+        <div id="amount-004">
+          <svg viewBox="0 0 230 200" preserveAspectRatio="none">
+            <polygon points="115,0 230,50 230,150 115,200 0,150 0,50" fill="rgba(10,14,10,0.6)" stroke="#A78BFA" stroke-width="1.5" />
+          </svg>
+        </div>
         <div id="amount-text">+$0.04</div>
         <div id="hex-agent-label">
           <span>AI Agent</span><span class="sub">PolyGate</span>
@@ -733,12 +762,31 @@
         <div id="compound-numbers">$10,000 &rarr; <b id="compound-value">$10,000</b> &middot; 30 DAYS</div>
 
         <div id="pct-day">~1% / DAY</div>
-        <div id="glyph-decoy"></div>
+        <div id="glyph-decoy">
+          <svg viewBox="0 0 200 175" preserveAspectRatio="none">
+            <polygon points="100,0 200,43.75 200,131.25 100,175 0,131.25 0,43.75" fill="rgba(10,14,10,0.6)" stroke="#7FFFA0" stroke-width="1.5" />
+          </svg>
+        </div>
         <div id="glyph-decoy-text">1</div>
 
-        <div id="agent-1" class="agent-hex"><span class="name">Agent #1</span></div>
-        <div id="agent-2" class="agent-hex"><span class="name">Agent #2</span></div>
-        <div id="agent-3" class="agent-hex"><span class="name">Agent #3</span></div>
+        <div id="agent-1" class="agent-hex">
+          <svg viewBox="0 0 200 175" preserveAspectRatio="none">
+            <polygon points="100,0 200,43.75 200,131.25 100,175 0,131.25 0,43.75" fill="rgba(10,14,10,0.6)" stroke="#7FFFA0" stroke-width="1.5" />
+          </svg>
+          <span class="name">Agent #1</span>
+        </div>
+        <div id="agent-2" class="agent-hex">
+          <svg viewBox="0 0 200 175" preserveAspectRatio="none">
+            <polygon points="100,0 200,43.75 200,131.25 100,175 0,131.25 0,43.75" fill="rgba(10,14,10,0.6)" stroke="#5EC8F2" stroke-width="1.5" />
+          </svg>
+          <span class="name">Agent #2</span>
+        </div>
+        <div id="agent-3" class="agent-hex">
+          <svg viewBox="0 0 200 175" preserveAspectRatio="none">
+            <polygon points="100,0 200,43.75 200,131.25 100,175 0,131.25 0,43.75" fill="rgba(10,14,10,0.6)" stroke="#A78BFA" stroke-width="1.5" />
+          </svg>
+          <span class="name">Agent #3</span>
+        </div>
         <div id="latency-1" class="agent-latency">2.1ms</div>
         <div id="latency-2" class="agent-latency">3.4ms</div>
         <div id="latency-3" class="agent-latency">2.8ms</div>
@@ -893,7 +941,7 @@
       tl.to("#amount-004", { autoAlpha: 1, duration: 0.01 }, 2.95);
       const amountFromTextBox = manualFlip(
         "#amount-004",
-        { left: 760, top: 372, width: 200, height: 40 },
+        { left: 828, top: 218, width: 110, height: 30 },
         { left: 845, top: 360, width: 230, height: 200 },
       );
       tl.fromTo(
@@ -902,12 +950,14 @@
         { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" },
         3.0,
       );
-      // the hexagon clip snaps in exactly when the box settles into its
-      // final size — a clean "reveal", and avoids clipping the box oddly
-      // mid-transform while it's still a stretched rectangle.
-      tl.set("#amount-004", { clipPath: "polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)" }, 3.6);
       tl.to("#amount-text", { autoAlpha: 0, duration: 0.2 }, 3.35);
       tl.to("#hex-agent-label", { autoAlpha: 1, duration: 0.25 }, 3.62);
+
+      // The terminal's job for this act is done the moment the profit
+      // figure detaches — fade it out here (not lingering until the next
+      // beat) so it's fully gone BEFORE the flow diagram appears at 3.5,
+      // instead of both scenes sitting on screen simultaneously.
+      tl.to("#shape-a", { autoAlpha: 0, duration: 0.35 }, 3.0);
 
       tl.to("#flow-yes", { autoAlpha: 1, duration: 0.35 }, 3.5);
       tl.to("#flow-no", { autoAlpha: 1, duration: 0.35 }, 3.6);
@@ -940,10 +990,6 @@
       tl.to("#hex-agent-label", { autoAlpha: 0, duration: 0.3 }, 4.9);
       tl.to("#amount-004", { autoAlpha: 0, duration: 0.3, scale: 0.8 }, 4.9);
       tl.to(["#flow-yes", "#flow-no", "#arc-yes", "#arc-no"], { autoAlpha: 0, opacity: 0, duration: 0.35 }, 4.9);
-      // the terminal has done its job for this act — park it off-screen (opacity)
-      // until it returns at 13.0s; without this it would sit visible behind
-      // the flow diagram / chart / server-architecture acts.
-      tl.to("#shape-a", { autoAlpha: 0, duration: 0.3 }, 4.9);
 
       tl.to("#chart-wrap", { autoAlpha: 1, duration: 0.01 }, 5.0);
       // measured once at build time, then driven purely by the timeline (no tl.call)
@@ -1031,7 +1077,6 @@
         { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" },
         9.0,
       );
-      tl.set("#glyph-decoy", { clipPath: "polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)" }, 9.6);
       tl.to("#glyph-decoy-text", { autoAlpha: 0, duration: 0.2 }, 9.15);
       tl.to("#glyph-decoy", { autoAlpha: 0, duration: 0.01 }, 9.62);
       tl.to("#agent-1", { autoAlpha: 1, duration: 0.01 }, 9.62);
@@ -1171,41 +1216,44 @@
       // =====================================================================
       // Stat cards (4 boxes) -> terminal (1 box) is a many-to-one shape change
       // that Flip's element-identity matching isn't suited for (no natural
-      // 1:1 correspondence to key by data-flip-id). Handled as a manual,
-      // tightly-overlapped crossfade instead: cards contract out exactly as
-      // the (already correctly-sized/positioned) terminal fades back in —
-      // "manual FLIP", per hyperframes-animation's shared-element guidance.
+      // 1:1 correspondence to key by data-flip-id): handled as a manual
+      // crossfade instead. Bright, saturated colors on a near-black
+      // background barely dim at partial opacity, so a *tight* overlap
+      // window (as originally authored here) reads as "both scenes fully
+      // visible at once", not a clean cross-dissolve — the cards must be
+      // essentially gone BEFORE the terminal starts appearing, not merely
+      // starting to fade at the same time.
       tl.to(
         "#stat-cards .stat-card",
-        { autoAlpha: 0, scale: 0.85, duration: 0.35, stagger: 0.04, ease: "power2.in" },
-        13.0,
+        { autoAlpha: 0, scale: 0.85, duration: 0.3, stagger: 0.03, ease: "power2.in" },
+        12.9,
       );
-      tl.to("#stat-cards", { autoAlpha: 0, duration: 0.01 }, 13.35);
+      tl.to("#stat-cards", { autoAlpha: 0, duration: 0.01 }, 13.3);
       // .to(), not .fromTo(): a .fromTo()'s "from" value applies for EVERY
       // time before its own start, not just immediately before it — it would
-      // force autoAlpha:0 across the entire 0-13.05s span, hiding #shape-a's
+      // force autoAlpha:0 across the entire 0-13.35s span, hiding #shape-a's
       // first visible act (0.62-4.9s) too. autoAlpha's .to() animates from
-      // whatever it already is (0, inherited from the 4.9s fade-out) up to
+      // whatever it already is (0, inherited from the 3.0s fade-out) up to
       // 1. scale needs a momentary dip for the "pop" — tl.set() (a true
       // zero-duration instant, not a from/to range) is safe to use here
       // since, unlike fromTo, it has no "before this point" value to leak.
-      tl.set("#shape-a", { scale: 0.92 }, 13.05);
+      tl.set("#shape-a", { scale: 0.92 }, 13.35);
       tl.to(
         "#shape-a",
-        { autoAlpha: 1, scale: 1, duration: 0.45, ease: "elastic.out(1, 0.5)" },
-        13.05,
+        { autoAlpha: 1, scale: 1, duration: 0.3, ease: "elastic.out(1, 0.5)" },
+        13.35,
       );
 
-      tl.to(["#log-1", "#log-2", "#log-3", "#log-4", "#log-5", "#log-6", "#log-7", "#log-8", "#log-9"], { autoAlpha: 0, duration: 0.01 }, 13.1);
-      tl.to(["#log-10", "#log-11"], { autoAlpha: 1, duration: 0.15, stagger: 0.05 }, 13.15);
-      tl.to("#pnl-scramble", { autoAlpha: 1, duration: 0.01 }, 13.15);
+      tl.to(["#log-1", "#log-2", "#log-3", "#log-4", "#log-5", "#log-6", "#log-7", "#log-8", "#log-9"], { autoAlpha: 0, duration: 0.01 }, 13.7);
+      tl.to(["#log-10", "#log-11"], { autoAlpha: 1, duration: 0.15, stagger: 0.05 }, 13.75);
+      tl.to("#pnl-scramble", { autoAlpha: 1, duration: 0.01 }, 13.75);
       SCRAMBLE_PNL.forEach((val, i) => {
         tl.call(
           () => {
             document.getElementById("pnl-scramble").textContent = val;
           },
           [],
-          13.2 + i * 0.06,
+          13.8 + i * 0.06,
         );
       });
       tl.call(
@@ -1213,18 +1261,18 @@
           document.getElementById("pnl-scramble").textContent = "+$0.05";
         },
         [],
-        13.55,
+        14.1,
       );
 
       const spreadSplit = new SplitText("#insert-spreadgone", { type: "words" });
-      tl.set("#insert-spreadgone", { autoAlpha: 1 }, 13.8);
+      tl.set("#insert-spreadgone", { autoAlpha: 1 }, 14.15);
       tl.fromTo(
         spreadSplit.words,
         { y: 16, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.3, stagger: 0.09, ease: "power3.out" },
-        13.8,
+        { y: 0, autoAlpha: 1, duration: 0.25, stagger: 0.07, ease: "power3.out" },
+        14.15,
       );
-      tl.to(spreadSplit.words, { autoAlpha: 0, duration: 0.2 }, 14.7);
+      tl.to(spreadSplit.words, { autoAlpha: 0, duration: 0.2 }, 14.65);
 
       // =====================================================================
       // BEAT 0:15 - 0:16 — terminal -> point; glitch text on black
