@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>PolyGate — HyperFrames</title>
+
+    <script src="assets/vendor/gsap/gsap.min.js"></script>
+    <script src="assets/vendor/gsap/SplitText.min.js"></script>
+
+    <style>
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("assets/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("assets/fonts/jetbrains-mono-latin-600-normal.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: block;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("assets/fonts/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+        font-weight: 700;
+        font-style: normal;
+        font-display: block;
+      }
+
+      :root {
+        --bg: #0a0e0a;
+        --green: #7fffa0;
+        --blue: #5ec8f2;
+        --purple: #a78bfa;
+        --orange: #f2a65e;
+        --white: #ffffff;
+        --grey: #7a7a7a;
+        --grey-line: #3a423c;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      body {
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+
+      /* ambient glow, bottom-right, edge of frame */
+      #glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          1100px 700px at 88% 108%,
+          rgba(127, 255, 160, 0.14) 0%,
+          rgba(127, 255, 160, 0) 60%
+        );
+        pointer-events: none;
+      }
+
+      #stage {
+        position: absolute;
+        inset: 0;
+      }
+
+      .mono {
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      /* ---------- search bar / terminal shared shape ---------- */
+      /* authored at rest = its LAST shape (terminal); earlier/intermediate
+         shapes are faked via x/y/scaleX/scaleY computed deltas so every
+         property responds correctly to an arbitrary-time seek (manual FLIP —
+         see the script for why real GSAP Flip's discrete-property handling
+         breaks HyperFrames' seek-anywhere render model). */
+      #shape-a {
+        position: absolute;
+        left: 490px;
+        top: 110px;
+        width: 940px;
+        height: 480px;
+        border-radius: 10px;
+        border: 1px solid var(--grey-line);
+        background: rgba(8, 11, 8, 0.9);
+        box-shadow: 0 0 40px -12px var(--green);
+        overflow: hidden;
+        transform-origin: 0 0;
+      }
+
+      #searchbar-inner {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        padding: 0 28px;
+        font-size: 24px;
+        color: var(--green);
+        white-space: nowrap;
+      }
+      #searchbar-cursor {
+        display: inline-block;
+        width: 11px;
+        height: 26px;
+        background: var(--green);
+        margin-left: 2px;
+        transform: translateY(2px);
+      }
+
+      .term-chrome {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+      .term-header {
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 18px;
+        gap: 10px;
+        border-bottom: 1px solid var(--grey-line);
+      }
+      .term-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+      }
+      .term-title {
+        margin-left: 14px;
+        font-size: 15px;
+        color: var(--grey);
+        letter-spacing: 0.5px;
+      }
+      .term-body {
+        position: absolute;
+        left: 22px;
+        top: 62px;
+        right: 22px;
+        bottom: 22px;
+      }
+      .log-line {
+        position: absolute;
+        left: 0;
+        font-size: 18px;
+        line-height: 1;
+        opacity: 0;
+        white-space: nowrap;
+      }
+
+      /* ---------- big center text inserts ---------- */
+      .insert {
+        position: absolute;
+        left: 0;
+        top: 468px;
+        width: 1920px;
+        text-align: center;
+        font-weight: 700;
+        color: var(--green);
+        opacity: 0;
+        letter-spacing: 1px;
+      }
+
+      /* ---------- amount box / hex agent shared shape ---------- */
+      /* authored at rest = its final shape (the hex); content-free (the
+         "+$0.04" text and the "AI Agent" label are separate absolutely-
+         positioned overlays, so neither is squished by the box's transform).
+         clip-path is applied via tl.set at an exact beat boundary, not baked
+         into a toggled class — see script comment on why. */
+      /* border comes from an SVG polygon child, not CSS border+clip-path:
+         a CSS border on a clip-path-polygon box only paints where the
+         polygon's edges coincide with the box's own rectangular edges (here,
+         the two vertical sides) — the diagonal edges get no border pixels
+         at all and render invisible. SVG stroke follows the actual polygon
+         path, so it works for every edge. */
+      #amount-004 {
+        position: absolute;
+        left: 845px;
+        top: 360px;
+        width: 230px;
+        height: 200px;
+        filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.5));
+        opacity: 0;
+        transform-origin: 0 0;
+      }
+      #amount-004 svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      /* aligned to where "+$0.04" actually renders inside log-3
+         ("SETTLE -> PROFIT: +$0.04"), so the amount visibly detaches from
+         its own real appearance in the log rather than a disconnected
+         floating duplicate elsewhere on screen. */
+      #amount-text {
+        position: absolute;
+        left: 828px;
+        top: 218px;
+        width: 110px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        font-size: 22px;
+        font-weight: 700;
+        color: var(--green);
+        opacity: 0;
+      }
+      #hex-agent-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        color: var(--purple);
+        font-weight: 700;
+      }
+      #hex-agent-label span.sub {
+        font-size: 13px;
+        color: var(--grey);
+        margin-top: 4px;
+        font-weight: 400;
+        letter-spacing: 1px;
+      }
+
+      .flow-block {
+        position: absolute;
+        top: 380px;
+        width: 340px;
+        height: 110px;
+        border-radius: 8px;
+        background: rgba(10, 14, 10, 0.55);
+        padding: 20px 26px;
+        opacity: 0;
+      }
+      #flow-yes {
+        left: 300px;
+        border: 1px solid var(--green);
+        box-shadow: 0 0 24px -8px var(--green);
+      }
+      #flow-no {
+        left: 1280px;
+        border: 1px solid var(--blue);
+        box-shadow: 0 0 24px -8px var(--blue);
+      }
+      .flow-block .leg {
+        font-size: 14px;
+        color: var(--grey);
+        display: block;
+        margin-bottom: 6px;
+      }
+      .flow-block .amt {
+        font-size: 21px;
+        font-weight: 600;
+      }
+      #flow-yes .amt {
+        color: var(--green);
+      }
+      #flow-no .amt {
+        color: var(--blue);
+      }
+
+      /* ---------- chart ---------- */
+      #chart-wrap {
+        position: absolute;
+        left: 660px;
+        top: 520px;
+        width: 900px;
+        height: 320px;
+        opacity: 0;
+      }
+      #chart-peak-dot {
+        position: absolute;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: var(--green);
+        box-shadow: 0 0 10px 2px var(--green);
+        opacity: 0;
+      }
+      #compound-numbers {
+        position: absolute;
+        left: 660px;
+        top: 470px;
+        width: 900px;
+        text-align: right;
+        font-size: 20px;
+        color: var(--grey);
+        opacity: 0;
+      }
+      #compound-numbers b {
+        color: var(--green);
+        font-weight: 700;
+      }
+
+      /* ---------- "~1% / DAY" hero text + decoy glyph ---------- */
+      #pct-day {
+        position: absolute;
+        left: 0;
+        top: 460px;
+        width: 1920px;
+        text-align: center;
+        font-size: 88px;
+        font-weight: 700;
+        color: var(--green);
+        opacity: 0;
+        text-shadow: 0 0 30px var(--green);
+      }
+      /* authored at rest = Agent #1's hex geometry; content-free (the "1"
+         decoy glyph is a separate overlay, see #glyph-decoy-text) */
+      #glyph-decoy {
+        position: absolute;
+        left: 380px;
+        top: 340px;
+        width: 200px;
+        height: 175px;
+        filter: drop-shadow(0 0 8px rgba(127, 255, 160, 0.5));
+        opacity: 0;
+        transform-origin: 0 0;
+      }
+      #glyph-decoy svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      #glyph-decoy-text {
+        position: absolute;
+        left: 924px;
+        top: 460px;
+        width: 72px;
+        height: 100px;
+        font-size: 88px;
+        font-weight: 700;
+        color: var(--green);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+      }
+
+      /* ---------- server architecture ---------- */
+      .agent-hex {
+        position: absolute;
+        top: 340px;
+        width: 200px;
+        height: 175px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+      }
+      .agent-hex svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+      .agent-hex .name {
+        position: relative;
+      }
+      #agent-1 {
+        left: 380px;
+        filter: drop-shadow(0 0 8px rgba(127, 255, 160, 0.5));
+      }
+      #agent-2 {
+        left: 860px;
+        filter: drop-shadow(0 0 8px rgba(94, 200, 242, 0.5));
+      }
+      #agent-3 {
+        left: 1340px;
+        filter: drop-shadow(0 0 8px rgba(167, 139, 250, 0.5));
+      }
+      .agent-hex .name {
+        font-weight: 700;
+        font-size: 20px;
+      }
+      #agent-1 .name {
+        color: var(--green);
+      }
+      #agent-2 .name {
+        color: var(--blue);
+      }
+      #agent-3 .name {
+        color: var(--purple);
+      }
+      .agent-latency {
+        position: absolute;
+        top: 530px;
+        width: 200px;
+        text-align: center;
+        font-size: 15px;
+        color: var(--grey);
+        opacity: 0;
+      }
+      #latency-1 {
+        left: 380px;
+      }
+      #latency-2 {
+        left: 860px;
+      }
+      #latency-3 {
+        left: 1340px;
+      }
+      .server-label {
+        position: absolute;
+        top: 610px;
+        width: 200px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--grey);
+        border: 1px dashed var(--grey-line);
+        border-radius: 6px;
+        padding: 6px 4px;
+        opacity: 0;
+      }
+      #server-1 {
+        left: 380px;
+      }
+      #server-2 {
+        left: 860px;
+      }
+      #server-3 {
+        left: 1340px;
+      }
+
+      /* ---------- 2ms vs 3s bar race ---------- */
+      #bar-race {
+        position: absolute;
+        left: 710px;
+        top: 760px;
+        width: 500px;
+        opacity: 0;
+      }
+      .bar-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 18px;
+      }
+      .bar-label {
+        width: 140px;
+        font-size: 16px;
+        color: var(--grey);
+      }
+      .bar-track {
+        flex: 1;
+        height: 14px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 7px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        width: 100%;
+        height: 100%;
+        transform: scaleX(0);
+        transform-origin: left center;
+        border-radius: 7px;
+      }
+      #bar-fill-agent {
+        background: var(--green);
+      }
+      #bar-fill-human {
+        background: var(--grey);
+      }
+
+      /* ---------- burst point ---------- */
+      #burst-point {
+        position: absolute;
+        left: 950px;
+        top: 530px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: var(--green);
+        box-shadow: 0 0 12px 4px var(--green);
+        opacity: 0;
+      }
+      #burst-ring {
+        position: absolute;
+        left: 940px;
+        top: 520px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 2px solid var(--green);
+        opacity: 0;
+      }
+
+      /* ---------- stat cards ---------- */
+      #stat-cards {
+        position: absolute;
+        left: 244px;
+        top: 480px;
+        width: 1432px;
+        height: 140px;
+        display: flex;
+        gap: 24px;
+        opacity: 0;
+      }
+      .stat-card {
+        width: 340px;
+        height: 140px;
+        border-radius: 8px;
+        border: 1px solid var(--grey-line);
+        background: rgba(10, 14, 10, 0.55);
+        padding: 18px 26px;
+      }
+      .stat-card .label {
+        font-size: 14px;
+        color: var(--grey);
+        letter-spacing: 1px;
+        margin-bottom: 8px;
+      }
+      .stat-card .value {
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--green);
+      }
+      .stat-card .value.blue {
+        color: var(--blue);
+      }
+
+      /* ---------- final log block inside terminal ---------- */
+      .pnl-flash {
+        position: absolute;
+        left: 22px;
+        bottom: 20px;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--green);
+        opacity: 0;
+      }
+
+      /* ---------- glitch text on black ---------- */
+      #glitch-veil {
+        position: absolute;
+        inset: 0;
+        background: #000;
+        opacity: 0;
+      }
+      #glitch-text {
+        position: absolute;
+        left: 0;
+        top: 490px;
+        width: 1920px;
+        text-align: center;
+        font-size: 54px;
+        font-weight: 700;
+        color: var(--white);
+        opacity: 0;
+      }
+
+      /* ---------- logo lockup ---------- */
+      #logo-glow {
+        position: absolute;
+        left: 660px;
+        top: 760px;
+        width: 600px;
+        height: 300px;
+        background: radial-gradient(closest-side, rgba(127, 255, 160, 0.35), rgba(127, 255, 160, 0));
+        opacity: 0;
+      }
+      #logo {
+        position: absolute;
+        left: 0;
+        top: 470px;
+        width: 1920px;
+        text-align: center;
+        font-size: 104px;
+        font-weight: 700;
+        opacity: 0;
+      }
+      #logo .poly {
+        color: var(--white);
+      }
+      #logo .gate {
+        color: var(--green);
+        text-shadow: 0 0 26px var(--green);
+      }
+      #domain {
+        position: absolute;
+        left: 0;
+        top: 630px;
+        width: 1920px;
+        text-align: center;
+        font-size: 26px;
+        color: var(--grey);
+        opacity: 0;
+      }
+      #cta {
+        position: absolute;
+        left: 810px;
+        top: 700px;
+        width: 300px;
+        height: 68px;
+        border-radius: 8px;
+        background: var(--green);
+        color: #05130b;
+        font-weight: 700;
+        font-size: 22px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+      }
+      #disclaimer {
+        position: absolute;
+        left: 0;
+        top: 810px;
+        width: 1920px;
+        text-align: center;
+        font-size: 14px;
+        color: var(--grey);
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-duration="22"
+      data-layout-allow-overflow="true"
+    >
+      <div id="glow"></div>
+
+      <section id="stage" class="clip" data-start="0" data-duration="22" data-track-index="1">
+        <!-- ============ shared shape: search bar -> terminal ============ -->
+        <div id="shape-a">
+          <div id="searchbar-inner">
+            <span id="searchbar-text"></span><span id="searchbar-cursor"></span>
+          </div>
+          <div id="term-chrome" class="term-chrome">
+            <div class="term-header">
+              <div class="term-dot" style="background: #f25e5e"></div>
+              <div class="term-dot" style="background: #f2d25e"></div>
+              <div class="term-dot" style="background: #5ef28a"></div>
+              <div class="term-title">PolyGate Terminal v1.0.4</div>
+            </div>
+            <div class="term-body">
+              <div id="log-1" class="log-line" style="top: 0px; color: #ffffff">
+                [14:32:01.284] BID YES $0.54 x ASK NO $0.48
+              </div>
+              <div id="log-2" class="log-line" style="top: 30px; color: var(--blue)">
+                [14:32:01.284] FILL YES &#10003; FILL NO &#10003;
+              </div>
+              <div id="log-3" class="log-line" style="top: 60px; color: var(--green)">
+                [14:32:01.284] SETTLE &rarr; PROFIT: +$0.04
+              </div>
+
+              <div id="log-4" class="log-line" style="top: 108px; color: #ffffff">
+                [14:32:04.017] BID YES $0.57 x ASK NO $0.44
+              </div>
+              <div id="log-5" class="log-line" style="top: 138px; color: var(--blue)">
+                [14:32:04.017] FILL YES &#10003; FILL NO &#10003;
+              </div>
+              <div id="log-6" class="log-line" style="top: 168px; color: var(--green)">
+                [14:32:04.017] SETTLE &rarr; PROFIT: +$0.07
+              </div>
+
+              <div id="log-7" class="log-line" style="top: 216px; color: #ffffff">
+                [14:32:06.622] BID YES $0.51 x ASK NO $0.52
+              </div>
+              <div id="log-8" class="log-line" style="top: 246px; color: var(--blue)">
+                [14:32:06.622] FILL YES &#10003; FILL NO &#10003;
+              </div>
+              <div id="log-9" class="log-line" style="top: 276px; color: var(--green)">
+                [14:32:06.622] SETTLE &rarr; PROFIT: +$0.03
+              </div>
+
+              <div id="log-10" class="log-line" style="top: 324px; color: #ffffff">
+                [14:32:08.945] BID YES $0.59 x ASK NO $0.43
+              </div>
+              <div id="log-11" class="log-line" style="top: 354px; color: var(--blue)">
+                [14:32:08.945] FILL YES &#10003; FILL NO &#10003;
+              </div>
+              <div id="pnl-scramble" class="log-line pnl-flash" style="position: absolute; left: 0; top: 400px">
+                +$0.00
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ big center text inserts ============ -->
+        <div id="insert-ms" class="insert" style="font-size: 72px">MILLISECONDS.</div>
+        <div id="insert-nopred" class="insert" style="font-size: 56px; top: 640px">NO PREDICTIONS.</div>
+        <div id="insert-math" class="insert" style="font-size: 56px; top: 640px">JUST MATH.</div>
+        <div id="insert-neversleep" class="insert" style="font-size: 52px">AGENTS NEVER SLEEP.</div>
+        <div id="insert-everyday" class="insert" style="font-size: 52px">EVERY. SINGLE. DAY.</div>
+        <div id="insert-2ms" class="insert" style="font-size: 60px; top: 630px">2ms.</div>
+        <div id="insert-humans" class="insert" style="font-size: 44px; top: 630px">HUMANS: 3 SECONDS.</div>
+        <div id="insert-whileyousleep" class="insert" style="font-size: 52px; top: 300px">WHILE YOU SLEEP.</div>
+        <div id="insert-247" class="insert" style="font-size: 72px; top: 290px">24/7.</div>
+        <div id="insert-spreadgone" class="insert" style="font-size: 48px; top: 640px">THE SPREAD IS GONE.</div>
+
+        <!-- ============ shared shape: amount -> hexagon ============ -->
+        <div id="amount-004">
+          <svg viewBox="0 0 230 200" preserveAspectRatio="none">
+            <polygon points="115,0 230,50 230,150 115,200 0,150 0,50" fill="rgba(10,14,10,0.6)" stroke="#A78BFA" stroke-width="1.5" />
+          </svg>
+        </div>
+        <div id="amount-text">+$0.04</div>
+        <div id="hex-agent-label">
+          <span>AI Agent</span><span class="sub">PolyGate</span>
+        </div>
+
+        <div id="flow-yes" class="flow-block">
+          <span class="leg">YES LEG</span><span class="amt">LIMIT BID YES $0.56</span>
+        </div>
+        <div id="flow-no" class="flow-block">
+          <span class="leg">NO LEG</span><span class="amt">LIMIT BID NO $0.48</span>
+        </div>
+
+        <svg id="arc-svg" width="1920" height="1080" style="position: absolute; inset: 0; pointer-events: none">
+          <path id="arc-yes" d="M 470,435 Q 700,330 845,420" fill="none" stroke="#7FFFA0" stroke-width="1.5" stroke-dasharray="6 6" opacity="0" />
+          <path id="arc-no" d="M 1280,435 Q 1180,330 1075,420" fill="none" stroke="#5EC8F2" stroke-width="1.5" stroke-dasharray="6 6" opacity="0" />
+          <path id="arc-s1" d="M 480,520 Q 480,650 660,700" fill="none" stroke="#7FFFA0" stroke-width="1.5" stroke-dasharray="6 6" opacity="0" />
+          <path id="arc-s2" d="M 960,520 Q 960,650 960,700" fill="none" stroke="#5EC8F2" stroke-width="1.5" stroke-dasharray="6 6" opacity="0" />
+          <path id="arc-s3" d="M 1440,520 Q 1440,650 1260,700" fill="none" stroke="#A78BFA" stroke-width="1.5" stroke-dasharray="6 6" opacity="0" />
+          <polyline
+            id="chart-line"
+            points="0,300 60,292 120,280 180,270 240,255 300,240 360,222 420,205 480,188 540,168 600,148 660,126 720,104 780,80 840,54 900,26"
+            fill="none"
+            stroke="#7FFFA0"
+            stroke-width="3"
+            transform="translate(660,520)"
+            opacity="0"
+          />
+        </svg>
+
+        <div id="chart-wrap"></div>
+        <div id="chart-peak-dot"></div>
+        <div id="compound-numbers">$10,000 &rarr; <b id="compound-value">$10,000</b> &middot; 30 DAYS</div>
+
+        <div id="pct-day">~1% / DAY</div>
+        <div id="glyph-decoy">
+          <svg viewBox="0 0 200 175" preserveAspectRatio="none">
+            <polygon points="100,0 200,43.75 200,131.25 100,175 0,131.25 0,43.75" fill="rgba(10,14,10,0.6)" stroke="#7FFFA0" stroke-width="1.5" />
+          </svg>
+        </div>
+        <div id="glyph-decoy-text">1</div>
+
+        <div id="agent-1" class="agent-hex">
+          <svg viewBox="0 0 200 175" preserveAspectRatio="none">
+            <polygon points="100,0 200,43.75 200,131.25 100,175 0,131.25 0,43.75" fill="rgba(10,14,10,0.6)" stroke="#7FFFA0" stroke-width="1.5" />
+          </svg>
+          <span class="name">Agent #1</span>
+        </div>
+        <div id="agent-2" class="agent-hex">
+          <svg viewBox="0 0 200 175" preserveAspectRatio="none">
+            <polygon points="100,0 200,43.75 200,131.25 100,175 0,131.25 0,43.75" fill="rgba(10,14,10,0.6)" stroke="#5EC8F2" stroke-width="1.5" />
+          </svg>
+          <span class="name">Agent #2</span>
+        </div>
+        <div id="agent-3" class="agent-hex">
+          <svg viewBox="0 0 200 175" preserveAspectRatio="none">
+            <polygon points="100,0 200,43.75 200,131.25 100,175 0,131.25 0,43.75" fill="rgba(10,14,10,0.6)" stroke="#A78BFA" stroke-width="1.5" />
+          </svg>
+          <span class="name">Agent #3</span>
+        </div>
+        <div id="latency-1" class="agent-latency">2.1ms</div>
+        <div id="latency-2" class="agent-latency">3.4ms</div>
+        <div id="latency-3" class="agent-latency">2.8ms</div>
+        <div id="server-1" class="server-label">Server #1 bare-metal</div>
+        <div id="server-2" class="server-label">Server #2 bare-metal</div>
+        <div id="server-3" class="server-label">Server #3 bare-metal</div>
+
+        <div id="bar-race">
+          <div class="bar-row">
+            <div class="bar-label">AGENT</div>
+            <div class="bar-track"><div id="bar-fill-agent" class="bar-fill"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">HUMAN</div>
+            <div class="bar-track"><div id="bar-fill-human" class="bar-fill"></div></div>
+          </div>
+        </div>
+
+        <div id="burst-ring"></div>
+        <div id="burst-point"></div>
+
+        <div id="stat-cards">
+          <div class="stat-card">
+            <div class="label">UPTIME</div>
+            <div class="value">24/7</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">TRADES</div>
+            <div class="value" id="stat-trades">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">WIN RATE</div>
+            <div class="value" id="stat-winrate">0.0%</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">P&amp;L</div>
+            <div class="value blue" id="stat-pnl">+$0.00</div>
+          </div>
+        </div>
+
+        <div id="glitch-veil"></div>
+        <div id="glitch-text">WE ALREADY TOOK IT.</div>
+
+        <div id="logo-glow"></div>
+        <div id="logo"><span class="poly">Poly</span><span class="gate">Gate</span></div>
+        <div id="domain">polygate.tech</div>
+        <div id="cta">Start Earning &rarr;</div>
+        <div id="disclaimer">Past performance is not indicative of future results</div>
+      </section>
+    </div>
+
+    <script>
+      gsap.registerPlugin(SplitText);
+
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({
+        paused: true,
+        defaults: { ease: "power2.out" },
+      });
+
+      // ---- deterministic helpers (no Math.random / Date.now) ----
+      // Fixed pseudo-random-looking sequences, hand-authored so every render is identical.
+      const SCRAMBLE_PNL = ["+$0.61", "+$0.18", "+$0.44", "+$0.09", "+$0.05"];
+      const GLITCH_OFFSETS = [
+        { x: 2, y: 0 },
+        { x: -2, y: 1 },
+      ];
+
+      // ---- manual FLIP ----
+      // Real GSAP Flip.getState()/Flip.from() measures the CURRENT DOM and
+      // relies on a permanent classList/style mutation to define the "after"
+      // layout. That mutation is unconditional the instant the script runs —
+      // it does not respect the render worker's seek position — and Flip
+      // only compensates the properties it explicitly tracks (position/size
+      // by default), so any accompanying discrete change (clip-path, color)
+      // applies at build time regardless of where the timeline is seeked.
+      // Confirmed empirically: it produced elements rendering in their FINAL
+      // color/shape at t=0. So every shared-element morph below is hand-
+      // computed instead — x/y/scaleX/scaleY deltas from the element's own
+      // authored (resting = final) CSS box to its earlier on-screen box —
+      // and driven purely by tl.fromTo()/tl.set() calls native to the
+      // timeline, which is the combination the framework's own seek model
+      // guarantees is correct at ANY seek position, forward or backward.
+      // transform-origin is 0 0 on every element using this technique so the
+      // delta math below (left/top deltas, width/height ratios) applies
+      // directly with no centering correction.
+      function manualFlip(selector, fromBox, toBox) {
+        return {
+          x: fromBox.left - toBox.left,
+          y: fromBox.top - toBox.top,
+          scaleX: fromBox.width / toBox.width,
+          scaleY: fromBox.height / toBox.height,
+        };
+      }
+
+      // =====================================================================
+      // BEAT 0:00 - 0:01 — search bar types, then morphs into terminal
+      // =====================================================================
+      // set the full text first (plain DOM, no TextPlugin needed), then split
+      // into chars and hide them for a per-char stagger-reveal "type-on"
+      document.getElementById("searchbar-text").textContent = "polygate.tech";
+      const searchSplit = new SplitText("#searchbar-text", { type: "chars" });
+      gsap.set(searchSplit.chars, { autoAlpha: 0 });
+
+      tl.to(
+        searchSplit.chars,
+        { autoAlpha: 1, duration: 0.02, stagger: 0.045, ease: "none" },
+        0,
+      );
+      tl.to("#searchbar-cursor", { autoAlpha: 0, duration: 0.001, repeat: 5, yoyo: true, ease: "steps(1)" }, 0);
+
+      // #shape-a is authored at rest = the terminal box (490,110,940,480).
+      // The search-bar "from" box is faked via computed x/y/scaleX/scaleY.
+      const shapeAFromSearchBar = manualFlip(
+        "#shape-a",
+        { left: 680, top: 490, width: 560, height: 72 },
+        { left: 490, top: 110, width: 940, height: 480 },
+      );
+      tl.fromTo(
+        "#shape-a",
+        { ...shapeAFromSearchBar, borderRadius: 36 },
+        { x: 0, y: 0, scaleX: 1, scaleY: 1, borderRadius: 10, duration: 0.55, ease: "elastic.out(1, 0.5)" },
+        0.62,
+      );
+      tl.to("#searchbar-inner", { autoAlpha: 0, duration: 0.2, ease: "power2.out" }, 0.65);
+      tl.to("#term-chrome", { autoAlpha: 1, duration: 0.25, ease: "power2.out" }, 0.85);
+
+      // =====================================================================
+      // BEAT 0:01 - 0:03 — staggered log batches + "MILLISECONDS."
+      // =====================================================================
+      tl.to(["#log-1", "#log-2", "#log-3"], { autoAlpha: 1, duration: 0.25, stagger: 0.06 }, 1.1);
+      tl.to(["#log-4", "#log-5", "#log-6"], { autoAlpha: 1, duration: 0.25, stagger: 0.06 }, 1.55);
+      tl.to(["#log-7", "#log-8", "#log-9"], { autoAlpha: 1, duration: 0.25, stagger: 0.06 }, 2.0);
+
+      const msSplit = new SplitText("#insert-ms", { type: "chars" });
+      tl.set("#insert-ms", { autoAlpha: 1 }, 1.5);
+      tl.fromTo(
+        msSplit.chars,
+        { scale: 0.4, autoAlpha: 0 },
+        { scale: 1, autoAlpha: 1, duration: 0.35, stagger: 0.02, ease: "elastic.out(1, 0.5)" },
+        1.5,
+      );
+      tl.to(msSplit.chars, { autoAlpha: 0, duration: 0.2, ease: "power2.out" }, 1.9);
+
+      // =====================================================================
+      // BEAT 0:03 - 0:05 — $0.04 -> hex "AI Agent"; flow diagram; arcs
+      // =====================================================================
+      // #amount-004 is a content-free box authored at rest = the hex
+      // (845,360,230,200); "+$0.04" is a separate sibling overlay
+      // (#amount-text) so it is never squished by the box's own transform.
+      tl.to("#amount-text", { autoAlpha: 1, duration: 0.01 }, 2.9);
+      tl.to("#amount-004", { autoAlpha: 1, duration: 0.01 }, 2.95);
+      const amountFromTextBox = manualFlip(
+        "#amount-004",
+        { left: 828, top: 218, width: 110, height: 30 },
+        { left: 845, top: 360, width: 230, height: 200 },
+      );
+      tl.fromTo(
+        "#amount-004",
+        amountFromTextBox,
+        { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" },
+        3.0,
+      );
+      tl.to("#amount-text", { autoAlpha: 0, duration: 0.2 }, 3.35);
+      tl.to("#hex-agent-label", { autoAlpha: 1, duration: 0.25 }, 3.62);
+
+      // The terminal's job for this act is done the moment the profit
+      // figure detaches — fade it out here (not lingering until the next
+      // beat) so it's fully gone BEFORE the flow diagram appears at 3.5,
+      // instead of both scenes sitting on screen simultaneously.
+      tl.to("#shape-a", { autoAlpha: 0, duration: 0.35 }, 3.0);
+
+      tl.to("#flow-yes", { autoAlpha: 1, duration: 0.35 }, 3.5);
+      tl.to("#flow-no", { autoAlpha: 1, duration: 0.35 }, 3.6);
+      tl.to("#arc-yes", { opacity: 0.55, duration: 0.3 }, 3.75);
+      tl.to("#arc-no", { opacity: 0.55, duration: 0.3 }, 3.8);
+
+      const nopredSplit = new SplitText("#insert-nopred", { type: "words" });
+      tl.set("#insert-nopred", { autoAlpha: 1 }, 3.9);
+      tl.fromTo(
+        nopredSplit.words,
+        { y: 20, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.3, stagger: 0.08, ease: "power3.out" },
+        3.9,
+      );
+      tl.to(nopredSplit.words, { autoAlpha: 0, duration: 0.15 }, 4.25);
+
+      const mathSplit = new SplitText("#insert-math", { type: "chars" });
+      tl.set("#insert-math", { autoAlpha: 1 }, 4.35);
+      tl.fromTo(
+        mathSplit.chars,
+        { scale: 0.5, autoAlpha: 0 },
+        { scale: 1, autoAlpha: 1, duration: 0.3, stagger: 0.02, ease: "elastic.out(1, 0.5)" },
+        4.35,
+      );
+      tl.to(mathSplit.chars, { autoAlpha: 0, duration: 0.2 }, 4.85);
+
+      // =====================================================================
+      // BEAT 0:05 - 0:07 — hex bottom edge -> chart line; compound ticking
+      // =====================================================================
+      tl.to("#hex-agent-label", { autoAlpha: 0, duration: 0.3 }, 4.9);
+      tl.to("#amount-004", { autoAlpha: 0, duration: 0.3, scale: 0.8 }, 4.9);
+      tl.to(["#flow-yes", "#flow-no", "#arc-yes", "#arc-no"], { autoAlpha: 0, opacity: 0, duration: 0.35 }, 4.9);
+
+      tl.to("#chart-wrap", { autoAlpha: 1, duration: 0.01 }, 5.0);
+      // measured once at build time, then driven purely by the timeline (no tl.call)
+      const chartPath = document.getElementById("chart-line");
+      const chartPathLen = chartPath.getTotalLength();
+      gsap.set(chartPath, { strokeDasharray: chartPathLen, strokeDashoffset: chartPathLen });
+      tl.to(chartPath, { strokeDashoffset: 0, opacity: 1, duration: 1.6, ease: "power2.out" }, 5.0);
+      tl.to("#compound-numbers", { autoAlpha: 1, duration: 0.3 }, 5.1);
+      tl.to(
+        { v: 10000 },
+        {
+          v: 13500,
+          duration: 1.5,
+          ease: "power1.inOut",
+          onUpdate: function () {
+            document.getElementById("compound-value").textContent =
+              "$" + Math.round(this.targets()[0].v).toLocaleString("en-US");
+          },
+        },
+        5.1,
+      );
+
+      const neverSplit = new SplitText("#insert-neversleep", { type: "words" });
+      tl.set("#insert-neversleep", { autoAlpha: 1 }, 5.3);
+      tl.fromTo(
+        neverSplit.words,
+        { y: 20, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.3, stagger: 0.08, ease: "power3.out" },
+        5.3,
+      );
+      tl.to(neverSplit.words, { autoAlpha: 0, duration: 0.2 }, 6.6);
+
+      // =====================================================================
+      // BEAT 0:07 - 0:09 — chart peak -> "~1% / DAY"; "EVERY. SINGLE. DAY."
+      // =====================================================================
+      tl.to("#chart-peak-dot", { autoAlpha: 1, duration: 0.01, x: 900 + 660, y: 26 + 520 }, 6.6);
+      tl.fromTo(
+        "#chart-peak-dot",
+        { scale: 1 },
+        { scale: 3, duration: 0.3, ease: "power2.out" },
+        6.6,
+      );
+      // #chart-line is a raw SVG polyline, a sibling of #chart-wrap (not a
+      // child), so it needs its own fade — otherwise it stays visible
+      // (opacity was set to 1 by the stroke-dashoffset reveal) behind every
+      // later scene for the rest of the video.
+      tl.to(["#chart-wrap", "#chart-peak-dot", "#compound-numbers"], { autoAlpha: 0, duration: 0.3 }, 6.9);
+      tl.to("#chart-line", { opacity: 0, duration: 0.3 }, 6.9);
+
+      const pctSplit = new SplitText("#pct-day", { type: "chars" });
+      tl.set("#pct-day", { autoAlpha: 1 }, 6.9);
+      tl.fromTo(
+        pctSplit.chars,
+        { scale: 0.3, autoAlpha: 0 },
+        { scale: 1, autoAlpha: 1, duration: 0.4, stagger: 0.03, ease: "elastic.out(1, 0.5)" },
+        6.9,
+      );
+
+      const everySplit = new SplitText("#insert-everyday", { type: "words" });
+      tl.set("#insert-everyday", { autoAlpha: 1, top: 600 }, 7.6);
+      tl.fromTo(
+        everySplit.words,
+        { y: 16, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.3, stagger: 0.1, ease: "power3.out" },
+        7.6,
+      );
+      tl.to(everySplit.words, { autoAlpha: 0, duration: 0.2 }, 8.6);
+
+      // =====================================================================
+      // BEAT 0:09 - 0:11 — "1" -> Agent#1 hex; Agent#2/#3 build; latency race
+      // =====================================================================
+      tl.to("#pct-day", { autoAlpha: 0, duration: 0.01 }, 8.98); // real text hidden, decoy takes over
+      tl.to("#glyph-decoy-text", { autoAlpha: 1, duration: 0.01 }, 8.98);
+      tl.to("#glyph-decoy", { autoAlpha: 1, duration: 0.01 }, 8.98);
+      // #glyph-decoy is a content-free box authored at rest = Agent #1's hex
+      // (380,340,200,175); the "1" glyph is the separate #glyph-decoy-text overlay.
+      const glyphFromDecoyText = manualFlip(
+        "#glyph-decoy",
+        { left: 924, top: 460, width: 72, height: 100 },
+        { left: 380, top: 340, width: 200, height: 175 },
+      );
+      tl.fromTo(
+        "#glyph-decoy",
+        glyphFromDecoyText,
+        { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.6, ease: "elastic.out(1, 0.5)" },
+        9.0,
+      );
+      tl.to("#glyph-decoy-text", { autoAlpha: 0, duration: 0.2 }, 9.15);
+      tl.to("#glyph-decoy", { autoAlpha: 0, duration: 0.01 }, 9.62);
+      tl.to("#agent-1", { autoAlpha: 1, duration: 0.01 }, 9.62);
+      tl.to("#latency-1", { autoAlpha: 1, duration: 0.25 }, 9.7);
+      tl.to("#server-1", { autoAlpha: 1, duration: 0.25 }, 9.75);
+      tl.to("#arc-s1", { opacity: 0.55, duration: 0.3 }, 9.8);
+
+      tl.fromTo("#agent-2", { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: "elastic.out(1, 0.5)" }, 9.9);
+      tl.to("#latency-2", { autoAlpha: 1, duration: 0.25 }, 10.05);
+      tl.to("#server-2", { autoAlpha: 1, duration: 0.25 }, 10.1);
+      tl.to("#arc-s2", { opacity: 0.55, duration: 0.3 }, 10.15);
+
+      tl.fromTo("#agent-3", { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: 0.35, ease: "elastic.out(1, 0.5)" }, 10.15);
+      tl.to("#latency-3", { autoAlpha: 1, duration: 0.25 }, 10.3);
+      tl.to("#server-3", { autoAlpha: 1, duration: 0.25 }, 10.35);
+      tl.to("#arc-s3", { opacity: 0.55, duration: 0.3 }, 10.4);
+
+      const ms2Split = new SplitText("#insert-2ms", { type: "chars" });
+      tl.set("#insert-2ms", { autoAlpha: 1 }, 10.5);
+      tl.fromTo(
+        ms2Split.chars,
+        { scale: 0.4, autoAlpha: 0 },
+        { scale: 1, autoAlpha: 1, duration: 0.3, stagger: 0.03, ease: "elastic.out(1, 0.5)" },
+        10.5,
+      );
+      tl.to(ms2Split.chars, { autoAlpha: 0, duration: 0.15 }, 10.75);
+
+      tl.to("#bar-race", { autoAlpha: 1, duration: 0.01 }, 10.8);
+      const humansSplit = new SplitText("#insert-humans", { type: "words" });
+      tl.set("#insert-humans", { autoAlpha: 1 }, 10.8);
+      tl.fromTo(
+        humansSplit.words,
+        { y: 14, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.25, stagger: 0.06, ease: "power3.out" },
+        10.8,
+      );
+      tl.fromTo("#bar-fill-agent", { scaleX: 0 }, { scaleX: 0.03, duration: 0.4, ease: "power2.out" }, 10.85);
+      tl.fromTo("#bar-fill-human", { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "power2.out" }, 10.9);
+
+      // =====================================================================
+      // BEAT 0:11 - 0:13 — Agent#1 -> point -> explode -> stat cards
+      // =====================================================================
+      tl.to(
+        ["#agent-2", "#agent-3", "#latency-1", "#latency-2", "#latency-3", "#server-1", "#server-2", "#server-3", "#arc-s1", "#arc-s2", "#arc-s3", "#bar-race", "#insert-humans"],
+        { autoAlpha: 0, opacity: 0, duration: 0.3 },
+        11.0,
+      );
+      // #agent-1 is authored at rest = its hex box; this second manual-FLIP
+      // transform (independent of the first one above, non-overlapping in
+      // time) shrinks it to a point. A tiny hexagon at 20x20 reads as a dot,
+      // so the clip-path is left as-is rather than snapped to a circle.
+      const agent1ToPoint = manualFlip(
+        "#agent-1",
+        { left: 950, top: 530, width: 20, height: 20 },
+        { left: 380, top: 340, width: 200, height: 175 },
+      );
+      tl.fromTo(
+        "#agent-1",
+        { x: 0, y: 0, scaleX: 1, scaleY: 1 },
+        { x: agent1ToPoint.x, y: agent1ToPoint.y, scaleX: agent1ToPoint.scaleX, scaleY: agent1ToPoint.scaleY, duration: 0.5, ease: "power2.inOut" },
+        11.15,
+      );
+      tl.to("#agent-1 .name", { autoAlpha: 0, duration: 0.15 }, 11.15);
+      tl.to("#agent-1", { autoAlpha: 0, duration: 0.01 }, 11.68);
+      tl.to("#burst-point", { autoAlpha: 1, duration: 0.01 }, 11.68);
+      tl.fromTo("#burst-ring", { scale: 0, autoAlpha: 1 }, { scale: 3, autoAlpha: 0, duration: 0.5, ease: "power2.out" }, 11.68);
+      tl.fromTo("#burst-point", { scale: 1 }, { scale: 2.2, duration: 0.25, ease: "power2.out" }, 11.68);
+      tl.to("#burst-point", { autoAlpha: 0, duration: 0.2 }, 11.95);
+
+      tl.to("#stat-cards", { autoAlpha: 1, duration: 0.01 }, 12.0);
+      tl.fromTo(
+        "#stat-cards .stat-card",
+        { autoAlpha: 0, scale: 0.85 },
+        { autoAlpha: 1, scale: 1, duration: 0.35, stagger: 0.08, ease: "elastic.out(1, 0.5)" },
+        12.0,
+      );
+      tl.to(
+        { v: 0 },
+        {
+          v: 1247,
+          duration: 0.6,
+          ease: "power2.out",
+          snap: { v: 1 },
+          onUpdate: function () {
+            document.getElementById("stat-trades").textContent = Math.round(this.targets()[0].v);
+          },
+        },
+        12.15,
+      );
+      tl.to(
+        { v: 0 },
+        {
+          v: 95.3,
+          duration: 0.6,
+          ease: "power2.out",
+          onUpdate: function () {
+            document.getElementById("stat-winrate").textContent = this.targets()[0].v.toFixed(1) + "%";
+          },
+        },
+        12.2,
+      );
+      tl.to(
+        { v: 0 },
+        {
+          v: 128.4,
+          duration: 0.6,
+          ease: "power2.out",
+          onUpdate: function () {
+            document.getElementById("stat-pnl").textContent = "+$" + this.targets()[0].v.toFixed(2);
+          },
+        },
+        12.25,
+      );
+
+      const wysSplit = new SplitText("#insert-whileyousleep", { type: "words" });
+      tl.set("#insert-whileyousleep", { autoAlpha: 1 }, 12.4);
+      tl.fromTo(
+        wysSplit.words,
+        { y: 16, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.3, stagger: 0.08, ease: "power3.out" },
+        12.4,
+      );
+      tl.to(wysSplit.words, { autoAlpha: 0, duration: 0.15 }, 12.75);
+
+      const s247Split = new SplitText("#insert-247", { type: "chars" });
+      tl.set("#insert-247", { autoAlpha: 1 }, 12.8);
+      tl.fromTo(
+        s247Split.chars,
+        { scale: 0.4, autoAlpha: 0 },
+        { scale: 1, autoAlpha: 1, duration: 0.3, stagger: 0.03, ease: "elastic.out(1, 0.5)" },
+        12.8,
+      );
+      tl.to(s247Split.chars, { autoAlpha: 0, duration: 0.15 }, 12.98);
+
+      // =====================================================================
+      // BEAT 0:13 - 0:15 — stat cards Flip back into terminal; log cycle; glitch pnl
+      // =====================================================================
+      // Stat cards (4 boxes) -> terminal (1 box) is a many-to-one shape change
+      // that Flip's element-identity matching isn't suited for (no natural
+      // 1:1 correspondence to key by data-flip-id): handled as a manual
+      // crossfade instead. Bright, saturated colors on a near-black
+      // background barely dim at partial opacity, so a *tight* overlap
+      // window (as originally authored here) reads as "both scenes fully
+      // visible at once", not a clean cross-dissolve — the cards must be
+      // essentially gone BEFORE the terminal starts appearing, not merely
+      // starting to fade at the same time.
+      tl.to(
+        "#stat-cards .stat-card",
+        { autoAlpha: 0, scale: 0.85, duration: 0.3, stagger: 0.03, ease: "power2.in" },
+        12.9,
+      );
+      tl.to("#stat-cards", { autoAlpha: 0, duration: 0.01 }, 13.3);
+      // .to(), not .fromTo(): a .fromTo()'s "from" value applies for EVERY
+      // time before its own start, not just immediately before it — it would
+      // force autoAlpha:0 across the entire 0-13.35s span, hiding #shape-a's
+      // first visible act (0.62-4.9s) too. autoAlpha's .to() animates from
+      // whatever it already is (0, inherited from the 3.0s fade-out) up to
+      // 1. scale needs a momentary dip for the "pop" — tl.set() (a true
+      // zero-duration instant, not a from/to range) is safe to use here
+      // since, unlike fromTo, it has no "before this point" value to leak.
+      tl.set("#shape-a", { scale: 0.92 }, 13.35);
+      tl.to(
+        "#shape-a",
+        { autoAlpha: 1, scale: 1, duration: 0.3, ease: "elastic.out(1, 0.5)" },
+        13.35,
+      );
+
+      tl.to(["#log-1", "#log-2", "#log-3", "#log-4", "#log-5", "#log-6", "#log-7", "#log-8", "#log-9"], { autoAlpha: 0, duration: 0.01 }, 13.7);
+      tl.to(["#log-10", "#log-11"], { autoAlpha: 1, duration: 0.15, stagger: 0.05 }, 13.75);
+      tl.to("#pnl-scramble", { autoAlpha: 1, duration: 0.01 }, 13.75);
+      SCRAMBLE_PNL.forEach((val, i) => {
+        tl.call(
+          () => {
+            document.getElementById("pnl-scramble").textContent = val;
+          },
+          [],
+          13.8 + i * 0.06,
+        );
+      });
+      tl.call(
+        () => {
+          document.getElementById("pnl-scramble").textContent = "+$0.05";
+        },
+        [],
+        14.1,
+      );
+
+      const spreadSplit = new SplitText("#insert-spreadgone", { type: "words" });
+      tl.set("#insert-spreadgone", { autoAlpha: 1 }, 14.15);
+      tl.fromTo(
+        spreadSplit.words,
+        { y: 16, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: 0.25, stagger: 0.07, ease: "power3.out" },
+        14.15,
+      );
+      tl.to(spreadSplit.words, { autoAlpha: 0, duration: 0.2 }, 14.65);
+
+      // =====================================================================
+      // BEAT 0:15 - 0:16 — terminal -> point; glitch text on black
+      // =====================================================================
+      // #shape-a is authored at rest = the terminal box; a second,
+      // non-overlapping manual-FLIP transform (independent of the
+      // search-bar-> terminal one earlier) collapses it to a point.
+      const shapeAToPoint = manualFlip(
+        "#shape-a",
+        { left: 950, top: 530, width: 20, height: 20 },
+        { left: 490, top: 110, width: 940, height: 480 },
+      );
+      // .to(), not .fromTo() — x/y/scaleX/scaleY are already {0,0,1,1} at
+      // this point (settled from the first transform, untouched since), so
+      // a plain .to() reaches the same result without redefining a
+      // "before 15.0" state that would fight the earlier transform's own
+      // active window (see the 13.05 tween above for why that breaks).
+      tl.to(
+        "#shape-a",
+        { x: shapeAToPoint.x, y: shapeAToPoint.y, scaleX: shapeAToPoint.scaleX, scaleY: shapeAToPoint.scaleY, borderRadius: 10, duration: 0.4, ease: "power2.in" },
+        15.0,
+      );
+      tl.to("#term-chrome", { autoAlpha: 0, duration: 0.15 }, 15.0);
+      tl.to("#shape-a", { autoAlpha: 0, duration: 0.01 }, 15.42);
+
+      tl.to("#glitch-veil", { opacity: 1, duration: 0.2 }, 15.4);
+      tl.set("#glitch-text", { autoAlpha: 1 }, 15.55);
+      tl.set("#glitch-text", { textShadow: `${GLITCH_OFFSETS[0].x}px ${GLITCH_OFFSETS[0].y}px 0 var(--blue), -${GLITCH_OFFSETS[0].x}px -${GLITCH_OFFSETS[0].y}px 0 var(--orange)` }, 15.55);
+      tl.set("#glitch-text", { textShadow: `${GLITCH_OFFSETS[1].x}px ${GLITCH_OFFSETS[1].y}px 0 var(--blue), -${GLITCH_OFFSETS[1].x}px -${GLITCH_OFFSETS[1].y}px 0 var(--orange)` }, 15.62);
+      tl.set("#glitch-text", { textShadow: "none" }, 15.69);
+      tl.to("#glitch-text", { autoAlpha: 0, duration: 0.15 }, 15.9);
+      tl.to("#glitch-veil", { opacity: 0, duration: 0.2 }, 15.85);
+
+      // =====================================================================
+      // BEAT 0:16 - 0:20 — point -> PolyGate logo, glow
+      // =====================================================================
+      tl.set("#logo", { autoAlpha: 1, scale: 0.02, transformOrigin: "50% 50%" }, 16.0);
+      tl.to("#logo", { scale: 1, duration: 0.8, ease: "elastic.out(1, 0.5)" }, 16.0);
+      tl.to("#logo-glow", { autoAlpha: 1, duration: 1.2, ease: "power2.out" }, 16.2);
+
+      // =====================================================================
+      // BEAT 0:20 - 0:22 — domain, CTA, disclaimer
+      // =====================================================================
+      tl.to("#domain", { autoAlpha: 1, duration: 0.4, ease: "power2.out" }, 20.0);
+      tl.fromTo("#cta", { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: "elastic.out(1, 0.5)" }, 20.4);
+      tl.to("#disclaimer", { autoAlpha: 1, duration: 0.4, ease: "power2.out" }, 20.9);
+
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
