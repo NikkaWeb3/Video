@@ -3,3 +3,4 @@ out
 .remotion
 *.log
 public/fonts
+package-lock.json
