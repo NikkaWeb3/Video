@@ -145,6 +145,12 @@
       "skillPath": "skills/slideshow/SKILL.md",
       "computedHash": "384bc8995cd980dcfb10a6b1581a2eecebaab86026d16e4616b8a6b102b908b2"
     },
+    "social-media-carousel": {
+      "source": "inferen-sh/skills",
+      "sourceType": "github",
+      "skillPath": "guides/social/social-media-carousel/SKILL.md",
+      "computedHash": "f1577f43b6d9b0d692f89fd063c7043e6f518ca8a5e0e5ee115f260ea926e863"
+    },
     "talking-head-recut": {
       "source": "heygen-com/hyperframes",
       "sourceType": "github",
